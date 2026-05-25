@@ -6,11 +6,13 @@ on:
       force_new:
         description: 'Force a new build'
         required: false
-        default: false
+        default: 'false'
 
   push:
-      paths:
-        - 'builder/**'
+    branches:
+      - main
+    paths:
+      - 'builder/**'
 
 jobs:
   build:
@@ -29,9 +31,9 @@ jobs:
 
 
       - name: pull existing builder image for layer reuse
-        if: ${{ !inputs.force_new }}
-        run: docker pull ghcr.io/webesque/build-llama.cpp-cuda/suse/builder:latest
+        if: ${{ inputs.force_new != 'true' }}
+        run: docker pull ghcr.io/webesque/build-llama.cpp-cuda-suse/builder:latest
 
       - run: make container-image
 
-      - run: docker push ghcr.io/webesque/build-llama.cpp-cuda/suse/builder:latest
+      - run: docker push ghcr.io/webesque/build-llama.cpp-cuda-suse/builder:latest
