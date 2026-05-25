@@ -1,11 +1,12 @@
 name: compile llama.cpp
 
 on:
-  push:
-    branches:
-      - main
-    paths:
-      - llama.cpp/**
+# disabled due to slow build time (almost 4 hours on standard runner)
+#  push:
+#    branches:
+#      - main
+#    paths:
+#      - llama.cpp/**
 
   workflow_dispatch:
 
