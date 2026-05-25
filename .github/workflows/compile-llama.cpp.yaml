@@ -1,0 +1,88 @@
+name: compile llama.cpp
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - llama.cpp/**
+
+  workflow_dispatch:
+
+jobs:
+  must_release:
+    runs-on: ubuntu-latest
+    outputs:
+      release_exists: ${{ steps.check_release.outputs.exists }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          submodules: true
+      - name: submodule commit SHA
+        id: submodule_sha
+        run: echo "sha=$(git -C llama.cpp rev-parse --short=7 HEAD)" >> $GITHUB_OUTPUT
+
+      - name: release exists?
+        id: check_release
+        run: |
+          TAG=${{ steps.submodule_sha.outputs.sha }}
+          if curl -s -o /dev/null -w "%{http_code}" https://api.github.com/repos/${{ github.repository }}/releases/tags/$TAG | grep -q 200; then
+            echo "exists=true" >> $GITHUB_OUTPUT
+          else
+            echo "exists=false" >> $GITHUB_OUTPUT
+          fi
+
+  previous_release:
+    runs-on: ubuntu-latest
+    outputs:
+      tag_name: ${{ steps.set_tag.outputs.prev_tag }}
+    steps:
+      - uses: actions/checkout@v6
+      - name: fetch previous release tag if any
+        id: set_tag
+        run: |
+          PREV_TAG="$(gh release list --limit 1 --json tagName | jq '.[0].tagName')"
+          if [ -n "$PREV_TAG" ]; then
+            echo "prev_tag=$PREV_TAG" >> $GITHUB_OUTPUT
+          fi
+
+  compile:
+    needs: [must_release, previous_release]
+    runs-on: ubuntu-latest
+    if: ${{ needs.must_release.outputs.release_exists == 'false' }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          submodules: true
+
+      - name: login to ghcr.io
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
+
+      - name: pull builder container image
+        run: docker pull ghcr.io/webesque/build-llama.cpp-cuda-suse/builder:latest
+
+      - name: llama.cpp submodule commit SHA
+        id: submodule_sha
+        run: |
+          SHA=$(git -C llama.cpp rev-parse HEAD | cut -c1-7)
+          echo "sha=$SHA" >> $GITHUB_OUTPUT
+
+      - run: make build
+
+      - name: package build directory
+        run: tar -czf build.tar.gz -C llama.cpp build
+
+      - name: generate commit log
+        if: ${{ needs.previous_release.outputs.tag_name != '' }}
+        run: git log --no-merges --pretty=format:'%h %s%n%b%n---' "${PREV_TAG}..${CUR_SHA}" > submodule-commits.txt
+        env:
+          PREV_TAG: ${{ needs.previous_release.outputs.tag_name }}
+          CUR_SHA: ${{ steps.submodule_sha.outputs.sha }}
+
+      - name: create release for llama.cpp submodule
+        run: >
+          (cat submodule-commits.txt || true) |
+          gh release create ${{ steps.submodule_sha.outputs.sha }} --title "Release ${{ steps.submodule_sha.outputs.sha }}" --notes-file -;
+
+      - name: upload build asset
+        run: gh release upload ${{ steps.submodule_sha.outputs.sha }} build.tar.gz --repo ${{ github.repository }}
