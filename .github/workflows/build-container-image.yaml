@@ -1,0 +1,34 @@
+on:
+  workflow_dispatch:
+    inputs:
+      force_new:
+        description: 'Force a new build'
+        required: false
+        default: false
+
+  push:
+      paths:
+        - 'builder/**'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      packages: write
+
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          submodules: true
+
+      - name: login to ghcr.io
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
+
+
+      - name: pull existing builder image for layer reuse
+        if: ${{ !inputs.force_new }}
+        run: docker pull ghcr.io/webesque/build-llama.cpp-cuda/suse/builder:latest
+
+      - run: make container-image
+
+      - run: docker push ghcr.io/webesque/build-llama.cpp-cuda/suse/builder:latest
