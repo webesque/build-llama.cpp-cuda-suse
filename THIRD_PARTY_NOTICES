@@ -1,0 +1,5 @@
+This build of llama.cpp may use NVIDIA CUDA at runtime when available.
+NVIDIA CUDA Toolkit libraries are not included in this distribution and must be
+installed separately by the user under NVIDIA's applicable license terms.
+
+llama.cpp / ggml is licensed under the MIT License.
