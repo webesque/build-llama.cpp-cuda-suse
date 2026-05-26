@@ -15,4 +15,10 @@ container-image:
 pull-container:
 	docker pull ghcr.io/webesque/build-llama.cpp-cuda-suse/builder:latest
 
-.PHONY: build sign container-image pull-container
+clean:
+	rm build.tar.xz build.tar.xz.sig
+
+fresh: clean
+	rm -rf llama.cpp/build
+
+.PHONY: build package sign container-image pull-container clean fresh
