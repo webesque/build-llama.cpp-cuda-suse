@@ -9,4 +9,4 @@ cmake -B build -DGGML_CUDA=ON \
   -DLLAMA_BUILD_TESTS=OFF \
   --fresh | tee build/configuration.log
 
-cmake --build build --config Release -- -j4 | tee build/build.log
+cmake --build build --config Release -- -j8 | tee build/build.log
