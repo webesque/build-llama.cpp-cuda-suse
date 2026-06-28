@@ -1,19 +1,17 @@
-FROM registry.opensuse.org/opensuse/leap:15.6
+FROM registry.opensuse.org/opensuse/leap:16
 
-# https://developer.download.nvidia.com/compute/cuda/repos/opensuse15/x86_64/D42D0685.pub
+# https://news.opensuse.org/2024/06/12/new-NVIDIA-signing-key/
+# https://developer.download.nvidia.com/compute/cuda/repos/suse16/x86_64/3A8B5622.pub
 COPY nvidia.pub /tmp/nvidia.pub
 RUN rpm --import /tmp/nvidia.pub && rm /tmp/nvidia.pub
 
-RUN zypper addrepo "https://developer.download.nvidia.com/compute/cuda/repos/opensuse15/x86_64/cuda-opensuse15.repo"
+RUN zypper --non-interactive install openSUSE-repos-Leap-NVIDIA && \
+    zypper --non-interactive addrepo -f "https://developer.download.nvidia.com/compute/cuda/repos/suse16/x86_64/" cuda
 
-RUN zypper --non-interactive update
-
-RUN zypper --non-interactive install cuda-cudart-devel-13-0 cuda-driver-devel-13-0 cuda-nvml-devel-13-0 cuda-nvrtc-devel-13-0 cuda-sandbox-devel-13-0 cuda-nvcc-13-0 cuda-compiler-13-0
-
-RUN zypper --non-interactive install gcc15 gcc15-c++ cmake libcurl-devel git
-RUN zypper --non-interactive install libcublas-devel-13-0
+RUN zypper --non-interactive install cuda-cudart-devel-13-3 cuda-driver-devel-13-3 cuda-nvml-devel-13-3 cuda-nvrtc-devel-13-3 cuda-sandbox-devel-13-3 cuda-nvcc-13-3 cuda-compiler-13-3 libcublas-devel-13-3 \
+    gcc15 gcc15-c++ cmake libcurl-devel git
 # provides libcuda.so.1
-RUN zypper --non-interactive install nvidia-compute-G06
+RUN zypper --non-interactive install nvidia-compute-G07
 
 
 # https://github.com/ggml-org/llama.cpp/blob/master/docs/build.md#blas-build
